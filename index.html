@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Суфлёр гимна</title>
+<meta name="claude:search" content="Викторина по видео: президент на пресс-конференции вспоминает слова гимна России, а игрок в паузах выбирает правильную строчку из четырёх вариантов. Три вопроса, подсказка 50/50, в финале золотой кубок с триколором или шпаргалка с текстом гимна. Тёмно-синяя студия, как в телевикторине с вариантами ответов.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Golos+Text:wght@400;600;700&family=Unbounded:wght@700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a playful TV quiz, loud but tidy
+   IDEA the studio of the year-end broadcast turned into a prompter's booth: the clip freezes, the prompter whispers options
+   PICTURE the broadcast itself, framed as a studio monitor; at the end a gold cup with a tricolour bow, or the cheat sheet from his desk
+   COLOUR the set's royal blue as the ground, white ink, flag red for letters and mistakes, green for right, gold only on the cup
+   TYPE Unbounded for the wordmark and titles, Golos Text for everything read
+   LAYOUT laptop: header, monitor as big as fits, question panel below; phone: header, monitor full width, answers in one column */
+:root{color-scheme:dark;--bg:#0b1a8c;--deep:#050c45;--ink:#fff;--muted:#c9d3ff;--red:#e1251b;--ok:#17a65a;--line:rgba(255,255,255,.18);--glass:rgba(4,10,60,.72)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(120% 90% at 50% -10%,#2a4ff0 0%,var(--bg) 42%,var(--deep) 100%) fixed;background-color:var(--deep);color:var(--ink);font:16px/1.5 "Golos Text",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit}
+.app{height:100%;max-width:1120px;margin:0 auto;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:14px;padding:12px max(16px,3vw) 16px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}
+.flag{display:grid;width:26px;height:20px;border-radius:3px;overflow:hidden;box-shadow:0 0 0 1px var(--line)}
+.flag i:nth-child(1){background:#fff}.flag i:nth-child(2){background:#1c3fd0}.flag i:nth-child(3){background:var(--red)}
+.word{font:800 22px/1 Unbounded,system-ui,sans-serif;letter-spacing:-.02em}
+.tag{color:var(--muted);font-size:14px}
+.prog{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:14px;white-space:nowrap}
+.dots{display:flex;gap:6px}
+.dots i{width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.6)}
+.dots i.cur{background:#fff}.dots i.ok{background:var(--ok);box-shadow:none}.dots i.bad{background:var(--red);box-shadow:none}
+.stage{min-height:0;container-type:size;display:grid;place-items:center}
+.screen{position:relative;width:min(100cqw,calc(100cqh * 1280 / 714));aspect-ratio:1280/714;border-radius:16px;overflow:hidden;background:#000;box-shadow:0 0 0 1px rgba(255,255,255,.22),0 28px 60px -24px rgba(0,0,0,.7)}
+.screen video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.dim{position:absolute;inset:0;background:rgba(3,8,50,.5);opacity:0;transition:opacity .3s;pointer-events:none}
+.chip{position:absolute;left:14px;top:14px;display:none;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:rgba(0,0,0,.55);font-weight:600;font-size:14px}
+.chip::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--red)}
+.intro{position:fixed;inset:0;z-index:10;display:none;place-items:center;overflow:auto;padding:32px max(16px,5vw);background:radial-gradient(110% 80% at 50% 0%,#2a4ff0 0%,var(--bg) 45%,var(--deep) 100%);text-align:center}
+body[data-mode=start] .intro{display:grid}
+.iwrap{display:flex;flex-direction:column;align-items:center;gap:clamp(24px,4vw,40px);max-width:900px}
+.intro .flag{width:72px;height:50px;border-radius:6px}
+.intro h1{font-size:clamp(34px,6.2vw,66px);line-height:1.05}
+.btn.big{min-height:64px;padding:18px 52px;font-size:20px}
+.panel{background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:18px 20px;min-height:236px;display:flex;flex-direction:column}
+#pPlay,#pAsk{display:none;flex:1;flex-direction:column;gap:14px}
+body[data-mode=start] #pPlay,body[data-mode=play] #pPlay,body[data-mode=ask] #pAsk,body[data-mode=reveal] #pAsk{display:flex}
+body[data-mode=ask] .chip,body[data-mode=reveal] .chip{display:flex}
+body[data-mode=ask] .dim,body[data-mode=reveal] .dim{opacity:1}
+h1,h2{font-family:Unbounded,system-ui,sans-serif;font-weight:700;line-height:1.08;letter-spacing:-.02em;text-wrap:balance;margin:0}
+.btn{min-height:48px;padding:12px 26px;border-radius:999px;border:0;background:#fff;color:var(--bg);font:700 16px/1.2 Unbounded,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.btn:hover{background:#e6ebff}
+.btn:disabled{opacity:.7;cursor:wait;font-family:"Golos Text",system-ui,sans-serif;font-weight:600}
+.src{margin:0;color:var(--muted);font-size:13px}
+#pPlay{justify-content:space-between}
+.sub{margin:0;font-weight:600;font-size:clamp(19px,2.3vw,25px);line-height:1.3;min-height:2.6em;text-wrap:balance}
+.sub mark{background:none;color:#fff;text-decoration:underline wavy var(--red) 2px;text-underline-offset:5px}
+.trap{display:inline-block;margin-left:10px;padding:2px 10px;border-radius:999px;background:var(--red);font-size:14px;font-weight:600;vertical-align:middle;white-space:nowrap}
+.prow{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;color:var(--muted);font-size:14px;min-height:28px}
+.sil{display:inline-flex;align-items:center;gap:8px;padding:3px 12px;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;font-weight:600;white-space:nowrap}
+.sil:empty{display:none}
+.track{position:relative;height:8px;border-radius:99px;background:rgba(255,255,255,.16);margin:6px 0 4px}
+.fill{position:absolute;inset:0 auto 0 0;width:0;border-radius:99px;background:#fff}
+.mk{position:absolute;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 3px #fff}
+.mk.ok{background:var(--ok);box-shadow:inset 0 0 0 3px #fff}.mk.bad{background:var(--red);box-shadow:inset 0 0 0 3px #fff}
+.qtop{display:flex;align-items:center;justify-content:space-between;gap:12px 18px}
+.qtext{margin:0;font-weight:700;font-size:clamp(18px,2vw,21px);line-height:1.3;text-wrap:balance}
+.qtext.v-ok{color:#7ff0b0}.qtext.v-bad{color:#ffb4ad}
+.ll{flex:none;min-width:76px;min-height:44px;padding:8px 14px;border-radius:999px;border:2px solid #fff;background:transparent;font:700 15px/1 Unbounded,system-ui,sans-serif;cursor:pointer}
+.ll:hover:not(:disabled){background:rgba(255,255,255,.14)}
+.ll:disabled{opacity:.35;cursor:default;text-decoration:line-through}
+.answers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ans{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 16px 8px 9px;border-radius:12px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.06);font-weight:600;font-size:17px;line-height:1.25;text-align:left;cursor:pointer;transition:background .15s}
+.ans b{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--red);color:#fff;font:700 15px/1 Unbounded,system-ui,sans-serif}
+.ans:hover:not(:disabled){background:rgba(255,255,255,.16)}
+.ans:disabled{cursor:default}
+.ans.sel{background:#fff;color:var(--bg);animation:lock .5s steps(2) 2}
+.ans.ok{background:var(--ok);color:#fff;border-color:var(--ok);animation:none}
+.ans.bad{background:var(--red);color:#fff;border-color:var(--red);animation:none}
+.ans.bad b,.ans.ok b{background:rgba(0,0,0,.25)}
+.ans.gone{opacity:.25}
+@keyframes lock{50%{background:rgba(255,255,255,.55)}}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.final{position:fixed;inset:0;z-index:10;overflow:auto;background:radial-gradient(110% 80% at 30% 0%,#2a4ff0 0%,var(--bg) 45%,var(--deep) 100%);display:grid;place-items:center;padding:32px max(16px,4vw)}
+.final[hidden]{display:none}
+.fwrap{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(24px,5vw,64px);align-items:center;max-width:1000px;width:100%}
+.fpic{display:grid;place-items:center}
+.cup{width:min(100%,320px);height:auto}
+.sheet{width:min(100%,380px);background:#fbfaf4;color:#1b1b1b;border-radius:4px;padding:26px 26px 20px;transform:rotate(-2deg);box-shadow:0 2px 0 #d9d6c8,0 24px 50px -18px rgba(0,0,0,.55);position:relative}
+.sheet p{margin:0}
+.sh-h{font-weight:700;font-size:17px;margin-bottom:12px!important}
+.sh-v{font-size:16px;line-height:1.7}
+.sh-v u{text-decoration:underline var(--red) 2px;text-underline-offset:4px}
+.sh-note{font:600 26px/1 Caveat,"Segoe Print","Bradley Hand",cursive;color:var(--red);transform:rotate(-4deg);margin:10px 0 6px 28%!important;white-space:nowrap}
+.sh-f{color:#6b6b6b;font-size:13px;border-top:1px solid #e3e0d4;padding-top:8px;margin-top:8px!important}
+.final.win .sheet,.final.lose .cup,.final.win .lose-only{display:none}
+h2{font-size:clamp(30px,4.4vw,50px)}
+.ftext{display:flex;flex-direction:column;gap:16px}
+.ftext>p{margin:0;font-size:17px;color:var(--muted)}
+.res{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.res li{display:flex;align-items:baseline;gap:10px;padding:10px 14px;border-radius:10px;background:rgba(255,255,255,.07);border:1px solid var(--line)}
+.res .c{flex:none;padding:1px 9px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}
+.res .c.ok{background:var(--ok)}.res .c.bad{background:var(--red)}
+.fbtns{display:flex;align-items:center;gap:12px 22px;flex-wrap:wrap}
+.link{color:#fff;font-weight:600;text-underline-offset:4px;min-height:44px;display:inline-flex;align-items:center}
+.conf{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+.conf i{position:absolute;top:-24px;width:10px;height:16px;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{transform:translate3d(var(--dx),110vh,0) rotate(var(--r))}}
+@media (prefers-reduced-motion:reduce){.conf{display:none}.ans.sel{animation:none}.dim{transition:none}}
+@media (max-width:600px),(max-height:600px){
+.app{height:auto;min-height:100%;grid-template-rows:auto auto auto;align-content:start}
+.stage{container-type:normal}
+.screen{width:100%}
+.panel{min-height:0}
+}
+@media (max-width:600px){
+.answers{grid-template-columns:minmax(0,1fr)}
+.qtop{flex-wrap:wrap}
+.tag{display:none}
+.fwrap{grid-template-columns:minmax(0,1fr)}
+.cup{width:min(70%,240px)}
+.panel{padding:16px}
+}
+</style>
+</head>
+<body data-mode="start">
+<div class="app">
+  <header>
+    <div class="brand"><span class="flag" aria-hidden="true"><i></i><i></i><i></i></span><span class="word">Суфлёр</span><span class="tag">подскажи президенту слова гимна</span></div>
+    <div class="prog"><span id="qnum">3 вопроса</span><span class="dots" id="dots"></span></div>
+  </header>
+
+  <main class="stage">
+    <div class="screen">
+      <video id="vid" playsinline preload="auto" poster="poster.jpg"></video>
+      <div class="dim"></div>
+      <span class="chip">Пауза</span>
+    </div>
+  </main>
+
+  <section class="panel" aria-live="polite">
+    <div id="pPlay">
+      <p class="sub" id="sub"></p>
+      <div class="prow"><span class="sil" id="sil"></span><span id="hint">Видео встанет на паузу, когда президент запнётся.</span></div>
+      <div class="track"><div class="fill" id="fill"></div><div id="marks"></div></div>
+    </div>
+
+    <div id="pAsk">
+      <div class="qtop"><p id="qtext" class="qtext"></p><button id="ll" class="ll" title="Убрать два неверных ответа">50/50</button><button id="go" class="btn" hidden>Смотреть дальше</button></div>
+      <div id="answers" class="answers"></div>
+    </div>
+  </section>
+</div>
+
+<section id="intro" class="intro">
+  <div class="iwrap">
+    <span class="flag" aria-hidden="true"><i></i><i></i><i></i></span>
+    <h1>Помоги президенту вспомнить гимн России</h1>
+    <button id="play" class="btn big" disabled><span id="playLbl">Загружаем видео…</span></button>
+  </div>
+</section>
+
+<section id="final" class="final" hidden>
+  <div id="conf" class="conf" aria-hidden="true"></div>
+  <div class="fwrap">
+    <div class="fpic">
+      <svg class="cup" viewBox="0 0 260 300" role="img" aria-label="Золотой кубок с триколором">
+        <defs>
+          <linearGradient id="g1" x1="0" x2="1"><stop offset="0" stop-color="#9a6a08"/><stop offset=".33" stop-color="#ffe9a6"/><stop offset=".62" stop-color="#f0bf45"/><stop offset="1" stop-color="#9a6a08"/></linearGradient>
+          <linearGradient id="g2" x1="0" x2="1"><stop offset="0" stop-color="#7d5506"/><stop offset=".5" stop-color="#e8b53c"/><stop offset="1" stop-color="#7d5506"/></linearGradient>
+        </defs>
+        <ellipse cx="130" cy="292" rx="100" ry="7" fill="#000" opacity=".28"/>
+        <path d="M64 66C22 66 18 134 72 140" fill="none" stroke="url(#g2)" stroke-width="12" stroke-linecap="round"/>
+        <path d="M196 66C238 66 242 134 188 140" fill="none" stroke="url(#g2)" stroke-width="12" stroke-linecap="round"/>
+        <path d="M58 40H202C202 120 172 168 130 170C88 168 58 120 58 40Z" fill="url(#g1)"/>
+        <ellipse cx="130" cy="40" rx="72" ry="10" fill="#ffeaa8"/>
+        <ellipse cx="130" cy="41" rx="62" ry="6" fill="#a87410"/>
+        <path d="M78 56C79 102 92 136 110 154" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="8" stroke-linecap="round"/>
+        <polygon points="130,72 136.5,89.4 155,90.2 140.4,101.5 145.6,119.4 130,109 114.4,119.4 119.6,101.5 105,90.2 123.5,89.4" fill="#e1251b" stroke="#ffe9a6" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M117 168H143L139 206H121Z" fill="url(#g2)"/>
+        <g transform="rotate(18 118 214)"><rect x="104" y="212" width="7" height="44" fill="#fff"/><rect x="111" y="212" width="7" height="44" fill="#1c3fd0"/><rect x="118" y="212" width="7" height="44" fill="#e1251b"/></g>
+        <g transform="rotate(-18 142 214)"><rect x="135" y="212" width="7" height="44" fill="#fff"/><rect x="142" y="212" width="7" height="44" fill="#1c3fd0"/><rect x="149" y="212" width="7" height="44" fill="#e1251b"/></g>
+        <rect x="100" y="196" width="60" height="7" fill="#fff"/><rect x="100" y="203" width="60" height="7" fill="#1c3fd0"/><rect x="100" y="210" width="60" height="7" fill="#e1251b"/>
+        <path d="M98 226H162L172 244H88Z" fill="url(#g1)"/>
+        <rect x="62" y="244" width="136" height="44" rx="6" fill="#7d1410"/>
+        <rect x="62" y="244" width="136" height="5" rx="2" fill="#a8261d"/>
+        <rect x="80" y="254" width="100" height="25" rx="3" fill="url(#g1)"/>
+        <text x="130" y="271.5" text-anchor="middle" font-family="Golos Text, sans-serif" font-weight="700" font-size="14" fill="#4a3000">Знаток гимна</text>
+      </svg>
+      <div class="sheet">
+        <p class="sh-h">Шпаргалка на следующий раз</p>
+        <p class="sh-v">Широкий простор для мечты и для жизни<br>Грядущие нам открывают года.<br>Нам силу даёт наша <u>верность</u> Отчизне.<br><u>Так было, так есть и так будет всегда!</u></p>
+        <p class="sh-note">не «преданность»!</p>
+        <p class="sh-f">Гимн России, третий куплет</p>
+      </div>
+    </div>
+    <div class="ftext">
+      <h2 id="fTitle"></h2>
+      <p id="fText"></p>
+      <ol id="fRes" class="res"></ol>
+      <div class="fbtns"><button id="again" class="btn">Сыграть ещё</button><a class="link lose-only" href="https://ru.wikipedia.org/wiki/Гимн_России">Полный текст гимна</a></div>
+      <p class="src">Видео: фрагмент трансляции «Итоги года», ТАСС.</p>
+    </div>
+  </div>
+</section>
+
+<script>
+{
+const START=6.5;
+const Q=[
+  {t:31.2,q:'Какую строчку из гимна пытается вспомнить Путин?',
+   a:['Нам силу даёт наша вера в Россию','Нам силу даёт наша верность Отчизне','Нас силой питает родная Отчизна','Нам силу даёт наш великий народ'],c:1,
+   yes:'Верно! Посмотрим, вспомнит ли он сам.',no:'Мимо. В гимне: «Нам силу даёт наша верность Отчизне».',
+   label:'Нам силу даёт наша верность Отчизне'},
+  {t:35.0,q:'Президент подбирает слово. Как в гимне: «Нам силу даёт наша … Отчизне»?',
+   a:['преданность','любовь к','верность','служба'],c:2,trap:0,
+   yes:'Верно, «верность». А теперь слушаем президента.',no:'Мимо. В гимне — «верность».',trapNote:'Президент сейчас скажет так же. Но в гимне — «верность».',
+   label:'«…наша верность Отчизне», а не «преданность»'},
+  {t:39.6,q:'Какой строчкой Путин закончит цитату?',
+   a:['Славься, страна! Мы гордимся тобой!','Твоё достоянье на все времена!','Хранимая Богом родная земля!','Так было, так есть и так будет всегда!'],c:3,
+   yes:'Верно! Это последняя строчка куплета.',no:'Мимо. После «верности Отчизне» идёт «Так было, так есть и так будет всегда!»',
+   label:'Так было, так есть и так будет всегда!'}
+];
+const SUBS=[
+  [0,23,'И здесь, наверное, уместно будет вспомнить и слова гимна России.'],
+  [23,29.6,'Именно в той части, где говорится о том,'],
+  [29.6,33.85,'…что наша сила…'],
+  [33.85,36.3,'…что наша сила в нашей…'],
+  [36.3,38.2,'…наша сила в нашей ','преданности','…'],
+  [38.2,41,'…наша сила в нашей ','преданности',' Отчизне.'],
+  [41,99,'Так было, так есть и так будет всегда.']
+];
+const GAPS=[[12.6,22.8],[30.75,33.85],[34.6,36.35],[38.9,41]];
+const $=s=>document.querySelector(s);
+const vid=$('#vid'),body=document.body;
+let mode='start',idx=0,res=[],used=false,locked=false,ready=false,raf=0,lastSub=-1;
+const dur=()=>isFinite(vid.duration)&&vid.duration>0?vid.duration:45.8;
+const pos=t=>Math.max(0,Math.min(1,(t-START)/(dur()-START)))*100;
+const mb=n=>(n/1048576).toFixed(1).replace('.',',');
+const setMode=m=>{mode=m;body.dataset.mode=m;renderDots();};
+
+function renderDots(){
+  $('#dots').innerHTML=Q.map((q,i)=>{const r=res[i];const c=r===true?'ok':r===false?'bad':(i===idx&&mode==='ask')?'cur':'';return `<i class="${c}"></i>`;}).join('');
+  $('#qnum').textContent=mode==='start'?'3 вопроса':mode==='final'?'Итог':idx<Q.length?`Вопрос ${idx+1} из ${Q.length}`:'Досматриваем';
+}
+function renderMarks(){
+  $('#marks').innerHTML=Q.map((q,i)=>`<i class="mk ${res[i]===true?'ok':res[i]===false?'bad':''}" style="left:${pos(q.t).toFixed(2)}%"></i>`).join('');
+}
+function showSub(t){
+  const k=SUBS.findIndex(s=>t>=s[0]&&t<s[1]);
+  if(k!==lastSub){
+    lastSub=k;const el=$('#sub');el.textContent='';
+    const s=SUBS[k];
+    if(s){
+      el.append(s[2]);
+      if(s[3]){const m=document.createElement('mark');m.textContent=s[3];el.append(m,s[4]);
+        if(res[1]!==undefined){const tg=document.createElement('span');tg.className='trap';tg.textContent='в гимне — «верность»';el.append(tg);}}
+    }
+  }
+  const g=GAPS.find(g=>t>=g[0]&&t<g[1]);const e=g?t-g[0]:0;
+  $('#sil').textContent=g&&e>=0.8?`Тишина ${Math.max(1,Math.round(e))} с`:'';
+  $('#fill').style.width=pos(t).toFixed(2)+'%';
+}
+async function load(){
+  const lbl=$('#playLbl');
+  try{
+    const r=await fetch('video.mp4');
+    if(!r.ok||!r.body) throw new Error('fetch');
+    const total=+r.headers.get('Content-Length')||0,rd=r.body.getReader(),parts=[];let got=0;
+    for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;
+      lbl.textContent=total?`Загружаем видео · ${mb(got)} из ${mb(total)} МБ`:`Загружаем видео · ${mb(got)} МБ`;}
+    vid.src=URL.createObjectURL(new Blob(parts,{type:'video/mp4'}));
+  }catch(err){vid.src='video.mp4';}
+  vid.load();
+}
+vid.addEventListener('loadeddata',()=>{
+  if(ready)return;ready=true;
+  $('#play').disabled=false;$('#playLbl').textContent='Играть';renderMarks();
+});
+vid.addEventListener('error',()=>{$('#playLbl').textContent='Видео не загрузилось. Обновите страницу';});
+
+function begin(){
+  if(!ready)return;
+  idx=0;res=[];used=false;locked=false;lastSub=-1;
+  $('#final').hidden=true;$('#conf').innerHTML='';
+  $('#ll').disabled=false;
+  vid.currentTime=START;setMode('play');renderMarks();showSub(START);
+  const p=vid.play();
+  if(p)p.catch(()=>{setMode('start');$('#playLbl').textContent='Нажмите ещё раз';});
+  cancelAnimationFrame(raf);const f=()=>{tick();raf=requestAnimationFrame(f);};raf=requestAnimationFrame(f);
+}
+function tick(){
+  if(mode!=='play')return;
+  const t=vid.currentTime,q=Q[idx];
+  if(q&&t>=q.t-0.03){ask();return;}
+  showSub(t);
+}
+vid.addEventListener('timeupdate',tick);
+vid.addEventListener('ended',()=>{if(mode==='play')setTimeout(final,700);});
+
+function ask(){
+  const q=Q[idx];
+  vid.pause();
+  if(Math.abs(vid.currentTime-q.t)>0.06)vid.currentTime=q.t;
+  locked=false;setMode('ask');
+  const qt=$('#qtext');qt.className='qtext';qt.textContent=q.q;
+  $('#answers').innerHTML=q.a.map((a,i)=>`<button class="ans" data-i="${i}"><b>${'АБВГ'[i]}</b><span>${a}</span></button>`).join('');
+  const ll=$('#ll');ll.hidden=false;ll.disabled=used;$('#go').hidden=true;
+}
+function choose(i){
+  if(mode!=='ask'||locked)return;
+  const b=$(`.ans[data-i="${i}"]`);if(!b||b.disabled)return;
+  locked=true;b.classList.add('sel');$('#ll').disabled=true;
+  document.querySelectorAll('.ans').forEach(x=>x.disabled=true);
+  setTimeout(()=>reveal(i),1300);
+}
+function reveal(i){
+  const q=Q[idx],ok=i===q.c;res[idx]=ok;
+  document.querySelectorAll('.ans').forEach(b=>{const j=+b.dataset.i;b.classList.remove('sel');if(j===q.c)b.classList.add('ok');else if(j===i)b.classList.add('bad');});
+  const qt=$('#qtext');qt.className='qtext '+(ok?'v-ok':'v-bad');
+  qt.textContent=ok?q.yes:(q.trap===i?q.trapNote:q.no);
+  $('#ll').hidden=true;const go=$('#go');go.hidden=false;go.textContent=idx===Q.length-1?'Досмотреть':'Смотреть дальше';
+  setMode('reveal');renderMarks();go.focus({preventScroll:true});
+}
+function cont(){
+  if(mode!=='reveal')return;
+  idx++;lastSub=-1;setMode('play');
+  const p=vid.play();if(p)p.catch(()=>{});
+}
+function fifty(){
+  if(mode!=='ask'||used||locked)return;
+  used=true;const q=Q[idx];
+  [0,1,2,3].filter(j=>j!==q.c).sort(()=>Math.random()-.5).slice(0,2).forEach(j=>{const b=$(`.ans[data-i="${j}"]`);b.disabled=true;b.classList.add('gone');b.querySelector('span').textContent='';});
+  $('#ll').disabled=true;
+}
+function final(){
+  const n=res.filter(Boolean).length,win=n===Q.length;
+  setMode('final');
+  const f=$('#final');f.className='final '+(win?'win':'lose');f.hidden=false;f.scrollTop=0;
+  $('#fTitle').textContent=win?'Патриотический кубок ваш!':'Пора выучить гимн';
+  $('#fText').textContent=win?`${n} из ${Q.length}. Гимн вы помните лучше, чем президент на «Итогах года».`:`Верных ответов: ${n} из ${Q.length}. Президент тоже сбился, но кубок за это не дают.`;
+  const ol=$('#fRes');ol.textContent='';
+  Q.forEach((q,i)=>{const li=document.createElement('li'),c=document.createElement('span');c.className='c '+(res[i]?'ok':'bad');c.textContent=res[i]?'верно':'ошибка';li.append(c,q.label);ol.append(li);});
+  if(win)confetti();
+  $('#again').focus({preventScroll:true});
+}
+function confetti(){
+  const cols=['#fff','#1c3fd0','#e1251b','#f0bf45'];let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;
+  $('#conf').innerHTML=Array.from({length:60},(_,i)=>`<i style="left:${(rnd()*100).toFixed(1)}%;background:${cols[i%4]};--dx:${((rnd()-.5)*160).toFixed(0)}px;--r:${(rnd()*900-450).toFixed(0)}deg;animation-duration:${(2.6+rnd()*2.4).toFixed(2)}s;animation-delay:${(rnd()*1.2).toFixed(2)}s"></i>`).join('');
+}
+
+$('#play').addEventListener('click',begin);
+$('#again').addEventListener('click',begin);
+$('#go').addEventListener('click',cont);
+$('#ll').addEventListener('click',fifty);
+$('#answers').addEventListener('click',e=>{const b=e.target.closest('.ans');if(b)choose(+b.dataset.i);});
+addEventListener('keydown',e=>{
+  if(mode==='ask'&&/^[1-4]$/.test(e.key))choose(+e.key-1);
+  else if(mode==='reveal'&&(e.key==='Enter'||e.key===' ')){e.preventDefault();cont();}
+});
+
+window.claude?.hot?.snapshot?.(()=>({stage:mode==='final'?'final':'start',res:res.slice(),used}));
+function start(d){
+  renderDots();renderMarks();
+  if(d&&d.stage==='final'&&Array.isArray(d.res)&&d.res.length===Q.length){res=d.res.map(Boolean);used=!!d.used;final();}
+  load();
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
